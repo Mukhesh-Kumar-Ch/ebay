@@ -1,0 +1,202 @@
+{% extends "auctions/layout.html" %}
+
+{% block title %}
+    {{ listing.title }}
+{% endblock %}
+
+{% block body %}
+    <div class="row">
+        <div class="col-md-8">
+            {% if success_message %}
+                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                    {{ success_message }}
+                    <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+            {% endif %}
+
+            {% if error_message %}
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    {{ error_message }}
+                    <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+            {% endif %}
+
+            <h2>{{ listing.title }}</h2>
+            
+            {% if listing.image_url %}
+                <img src="{{ listing.image_url }}" class="img-fluid rounded mb-3" alt="{{ listing.title }}" style="max-height: 400px; width: 100%; object-fit: contain;">
+            {% else %}
+                <div class="bg-secondary rounded mb-3" style="height: 300px; display: flex; align-items: center; justify-content: center;">
+                    <span class="text-white">No Image Available</span>
+                </div>
+            {% endif %}
+
+            <div class="mb-4">
+                <h4>Description</h4>
+                <p>{{ listing.description }}</p>
+            </div>
+
+            {% if listing.category %}
+                <div class="mb-3">
+                    <strong>Category:</strong> {{ listing.category }}
+                </div>
+            {% endif %}
+
+            <div class="mb-3">
+                <strong>Listed by:</strong> {{ listing.created_by.username }}
+            </div>
+
+            <div class="mb-3">
+                <strong>Created:</strong> {{ listing.created_at|date:"M d, Y \a\t H:i" }}
+            </div>
+
+            {% if not listing.is_active %}
+                <div class="alert alert-warning">
+                    <strong>This auction is closed.</strong>
+                </div>
+                {% if is_winner %}
+                    <div class="alert alert-success">
+                        <strong>Congratulations! You won this auction!</strong>
+                    </div>
+                {% endif %}
+            {% endif %}
+        </div>
+
+        <div class="col-md-4">
+            <!-- Pricing Section -->
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h5 class="card-title">Auction Details</h5>
+                    
+                    <div class="mb-3">
+                        <p class="text-muted mb-1">Starting Bid</p>
+                        <h6>${{ listing.starting_bid }}</h6>
+                    </div>
+
+                    <div class="mb-3">
+                        <p class="text-muted mb-1">Current Price</p>
+                        <h4 class="text-primary">${{ current_price }}</h4>
+                    </div>
+
+                    {% if highest_bidder %}
+                        <div class="mb-3">
+                            <p class="text-muted mb-1">Highest Bidder</p>
+                            <p>{{ highest_bidder.username }}</p>
+                        </div>
+                    {% endif %}
+
+                    <div class="mb-3">
+                        <p class="text-muted mb-1">Status</p>
+                        {% if listing.is_active %}
+                            <span class="badge badge-success">Active</span>
+                        {% else %}
+                            <span class="badge badge-danger">Closed</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Actions Section -->
+            {% if user.is_authenticated %}
+                <!-- Watchlist Button -->
+                <form method="post" class="mb-3">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="toggle_watchlist">
+                    {% if is_watchlisted %}
+                        <button type="submit" class="btn btn-warning w-100">❤ Remove from Watchlist</button>
+                    {% else %}
+                        <button type="submit" class="btn btn-outline-warning w-100">♡ Add to Watchlist</button>
+                    {% endif %}
+                </form>
+
+                <!-- Bid Section -->
+                {% if listing.is_active %}
+                    <div class="card mb-4">
+                        <div class="card-body">
+                            <h5 class="card-title">Place a Bid</h5>
+                            <form method="post">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="place_bid">
+                                <div class="form-group">
+                                    <label for="id_amount">Bid Amount</label>
+                                    {{ bid_form.amount }}
+                                    <small class="form-text text-muted">Price must be greater than ${{ current_price }}</small>
+                                </div>
+                                <button type="submit" class="btn btn-primary w-100">Place Bid</button>
+                            </form>
+                        </div>
+                    </div>
+                {% endif %}
+
+                <!-- Close Auction Button -->
+                {% if is_creator and listing.is_active %}
+                    <form method="post" class="mb-3">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="close_auction">
+                        <button type="submit" class="btn btn-danger w-100" onclick="return confirm('Are you sure you want to close this auction?');">Close Auction</button>
+                    </form>
+                {% endif %}
+            {% else %}
+                <div class="alert alert-info">
+                    <a href="{% url 'login' %}">Sign in</a> to bid, add to watchlist, or comment.
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Comments Section -->
+    <hr>
+    <div class="row">
+        <div class="col-md-8">
+            <h4>Comments ({{ comments|length }})</h4>
+
+            {% if user.is_authenticated %}
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <h6>Add a Comment</h6>
+                        <form method="post">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="add_comment">
+                            <div class="form-group">
+                                {{ comment_form.text }}
+                            </div>
+                            <button type="submit" class="btn btn-primary btn-sm">Post Comment</button>
+                        </form>
+                    </div>
+                </div>
+            {% endif %}
+
+            {% if comments %}
+                {% for comment in comments %}
+                    <div class="card mb-3">
+                        <div class="card-body">
+                            <h6 class="card-subtitle mb-2 text-muted">
+                                <strong>{{ comment.user.username }}</strong> • {{ comment.created_at|date:"M d, Y \a\t H:i" }}
+                            </h6>
+                            <p class="card-text">{{ comment.text }}</p>
+                        </div>
+                    </div>
+                {% endfor %}
+            {% else %}
+                <p class="text-muted">No comments yet.</p>
+            {% endif %}
+        </div>
+    </div>
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            const bidInput = document.getElementById("id_amount");
+            if (bidInput) {
+                const currentPrice = parseFloat("{{ current_price }}");
+                bidInput.addEventListener("focus", function() {
+                    if (!bidInput.value) {
+                        bidInput.value = currentPrice.toFixed(2);
+                    }
+                });
+            }
+        });
+    </script>
+{% endblock %}

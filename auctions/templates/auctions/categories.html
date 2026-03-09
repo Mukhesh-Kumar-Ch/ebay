@@ -1,0 +1,28 @@
+{% extends "auctions/layout.html" %}
+
+{% block title %}
+    Categories
+{% endblock %}
+
+{% block body %}
+    <h2>Categories</h2>
+
+    {% if categories %}
+        <div class="row">
+            {% for category in categories %}
+                <div class="col-md-3 mb-4">
+                    <div class="card h-100">
+                        <div class="card-body d-flex align-items-center justify-content-center" style="min-height: 150px; background-color: #f8f9fa;">
+                            <h5 class="card-title text-center mb-0">{{ category }}</h5>
+                        </div>
+                        <div class="card-footer bg-white">
+                            <a href="{% url 'category_listings' category %}" class="btn btn-sm btn-primary w-100">View Listings</a>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <p>No categories available yet. <a href="{% url 'create_listing' %}">Create a listing</a> to get started!</p>
+    {% endif %}
+{% endblock %}
